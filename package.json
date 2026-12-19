@@ -1,0 +1,46 @@
+{
+  "name": "zhihui-board",
+  "version": "0.1.0",
+  "description": "A local interactive AI tutoring whiteboard with Chinese handwriting and live diagrams.",
+  "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/afterrain2006/Zhihui-Whiteboard.git"
+  },
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "build": "node scripts/prepare.mjs && tsc && vite build",
+    "start": "node server.mjs",
+    "dev": "vite",
+    "test": "node tests/check.mjs"
+  },
+  "keywords": ["ai-tutor", "whiteboard", "interactive-learning", "deepseek"],
+  "author": "afterrain2006",
+  "dependencies": {
+    "idb-keyval": "^6.3.0",
+    "jsonrepair": "^3.15.0",
+    "katex": "^0.19.1",
+    "lucide-react": "^1.94.0",
+    "pdfjs-dist": "^5.4.624",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/katex": "^0.16.8",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "hanzi-writer-data": "^2.0.1",
+    "pdf-lib": "^1.17.1",
+    "playwright-core": "^1.66.1",
+    "pptxgenjs": "^4.0.1",
+    "prettier": "^3.10.3",
+    "typescript": "5.9",
+    "vite": "^7.3.8"
+  },
+  "type": "module",
+  "private": true
+}

@@ -1,0 +1,9 @@
+进阶绘制
+白板宽 1120，高 650，左上角为 (0,0)。所有对象都可用 x,y,w,h 代替 slot。size 是字高，angle 是顺时针旋转角。layer 范围 -2 到 4，越大越靠前。参考图保留在底层。导入资料中有 refs 时用 mark 定位，避免覆盖题干。
+{"type":"stroke","id":"s1","pts":[[30,40],[80,70],[140,20]],"color":"blue","thick":4} 画一笔，连续点为绝对坐标。多条线用多个不同 id。表格也可用多条 stroke 画。
+{"type":"shape","id":"a","shape":"arrow","x":60,"y":120,"w":190,"h":40,"color":"red"} 从左上到右下。shape 可用 line、arrow、arc、ellipse、rect、curve、highlight、underline。直线和箭头用 angle 调方向。文字和图用不同 id。
+仅在内置交互组件做不到且需要动态实验时使用 custom。用一个参数 v 驱动 500×400 的绘图代码，外部自动配好滑块。code 是一个同步 JavaScript 函数体，直接 return 绘图指令数组。只能用普通计算，不提供 DOM、HTML、网络、存储、外部库。禁止死循环和其他副作用，最多 500 个图元，颜色用六位十六进制。
+["line",x1,y1,x2,y2,"#123456",线宽]、["circle",圆心x,圆心y,半径,"#123456"]、["rect",x,y,宽,高,"#123456"]、["text",x,y,"内容",字号,"#123456"]。
+示例
+{"type":"custom","id":"c","title":"圆的面积","slot":"right","label":"r","min":5,"max":140,"step":1,"value":70,"code":"return [['circle',250,160,v,'#7052e8'],['text',100,355,'面积 ≈ '+(Math.PI*v*v).toFixed(1),24,'#202941']];"}
+自定义组件需由学生确认后再运行。不要返回其他脚本或使用外部资源。
