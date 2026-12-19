@@ -15,6 +15,7 @@ import {
   MessageCircleQuestion,
   PanelRightClose,
   Paperclip,
+  ScanLine,
   PenLine,
   Plus,
   Settings,
@@ -28,6 +29,8 @@ import {
 } from 'lucide-react'
 import { Board, type Playback } from './Board'
 import { Dialog, engines } from './Dialogs'
+import { AskBoard } from './AskBoard'
+import type { Attachment, Scope } from './snapshot'
 import {
   applyTurn,
   readTurn,
@@ -163,6 +166,13 @@ function App({ first, preferences }: { first: Scene; preferences: Config }) {
     keyframe = useRef(0),
     controller = useRef<AbortController | null>(null)
   const [wide, fullscreen] = useState(false)
+  const [scope, setScope] = useState<Scope>('board')
+  const backToQuestion = useRef(false)
+  function closeDialog() {
+    if (modal === 'settings' && backToQuestion.current) open('ask')
+    else open('')
+    backToQuestion.current = false
+  }
   function notice(v: string) {
     toast(v)
     clearTimeout(timer.current)
@@ -330,7 +340,7 @@ function App({ first, preferences }: { first: Scene; preferences: Config }) {
     if (name === 'upload') setFile(undefined)
     open(name)
   }
-  async function send(q: string) {
+  async function send(q: string, attachment?: Attachment) {
     q = q.trim()
     if (!q || controller.current) return
     if (cfg.engine === 'deepseek' && !secret) {
@@ -339,7 +349,7 @@ function App({ first, preferences }: { first: Scene; preferences: Config }) {
       notice('先填写密钥，问题已经替你保留。')
       return
     }
-    if (q.startsWith('{') && q.includes('"draw"')) {
+    if (!attachment && q.startsWith('{') && q.includes('"draw"')) {
       try {
         execute(q)
         write('')
@@ -352,7 +362,7 @@ function App({ first, preferences }: { first: Scene; preferences: Config }) {
     controller.current = abort
     stop()
     show('')
-    write('')
+    if (!attachment) write('')
     loading('正在整理板书…')
     const sent = ref.current
     try {
@@ -377,7 +387,14 @@ function App({ first, preferences }: { first: Scene; preferences: Config }) {
           const response = await fetch('/api/teach', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-Zhihui': '1' },
-            body: JSON.stringify({ ...cfg, scene: brief(sent), question: q, key: secret, fix }),
+            body: JSON.stringify({
+              ...cfg,
+              scene: attachment?.data ?? brief(sent),
+              boardImage: attachment?.image,
+              question: q,
+              key: secret,
+              fix,
+            }),
             signal: abort.signal,
           })
           const data = await response.json()
@@ -387,7 +404,16 @@ function App({ first, preferences }: { first: Scene; preferences: Config }) {
             const t = readTurn(data.answer)
             if (!cfg.advanced && t.draw.some((a) => ['custom', 'stroke'].includes(a.type || '')))
               throw Error('请用基础组件，不要生成 custom 或 stroke。')
-            const updated = applyTurn(ref.current, t, q)
+            const label = attachment
+              ? (attachment.data.scope === 'drafts' ? '我的草稿' : '整块白板') +
+                (attachment.image ? ' · 图文' : ' · 数据') +
+                '\n'
+              : ''
+            const updated = applyTurn(ref.current, t, label + q)
+            if (attachment) {
+              open('')
+              write('')
+            }
             apply(updated)
             break
           } catch (e) {
@@ -400,7 +426,7 @@ function App({ first, preferences }: { first: Scene; preferences: Config }) {
     } catch (e) {
       if (!abort.signal.aborted) {
         notice((e as Error).message)
-        write(q)
+        if (!attachment) write(q)
       }
     } finally {
       if (controller.current === abort) {
@@ -446,7 +472,7 @@ function App({ first, preferences }: { first: Scene; preferences: Config }) {
           { focus: item.id, text: '资料已放到白板底层。可以直接在上面圈画，或用选择工具挪动和缩放。' },
           item.sourceText
             ? '读到了 ' + item.refs?.length + ' 处文字。接入模型后，告诉我想从哪一句开始。'
-            : '这张图没有可提取的文字，提问时请补充题干。',
+            : '这张图没有可提取的文字。点下方“带白板提问”，把画面发给支持图片的模型，也可直接输入题干。',
         ],
         suggest: ['标出资料的第一处文字', '这道题怎么入手？'],
       },
@@ -649,6 +675,21 @@ function App({ first, preferences }: { first: Scene; preferences: Config }) {
               >
                 <Paperclip />
               </button>
+              <button
+                type="button"
+                className="ask-board"
+                aria-label="带白板提问"
+                title="带白板提问，可预览和选择草稿"
+                disabled={!!busy}
+                onClick={() => {
+                  stop()
+                  point('')
+                  dialog('ask')
+                }}
+              >
+                <ScanLine />
+                <span>带白板提问</span>
+              </button>
               {busy ? (
                 <button type="button" aria-label="停止生成" className="send" onClick={cancel}>
                   <Square fill="white" size={16} />
@@ -734,10 +775,29 @@ function App({ first, preferences }: { first: Scene; preferences: Config }) {
           </aside>
         )}
       </main>
-      {modal && (
+      {modal === 'ask' && (
+        <AskBoard
+          scene={scene}
+          cfg={cfg}
+          scope={scope}
+          onScope={setScope}
+          hasKey={!!secret}
+          question={text}
+          write={write}
+          send={send}
+          settings={() => {
+            backToQuestion.current = true
+            dialog('settings')
+          }}
+          close={closeDialog}
+          busy={busy}
+          cancel={cancel}
+        />
+      )}
+      {modal && modal !== 'ask' && (
         <Dialog
           mode={modal}
-          close={() => open('')}
+          close={closeDialog}
           cfg={cfg}
           secret={secret}
           save={(c, k) => {

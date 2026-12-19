@@ -214,7 +214,7 @@ export function Dialog(p: Props) {
                     onChange={(e) => store(e.target.value)}
                   />
                   <p>
-                    发送时会把反馈、近几轮对话、板书和资料提取的文字发给所选接口。答题和拖动不会自动调用。每轮指令解析失败时最多自动重试一次。
+                    普通提问包含近期对话、白板对象和资料提取的文字。“带白板提问”按预览范围发送，可手动取消附图。答题和拖动不会自动调用。指令解析失败时最多重试一次。
                   </p>
                   <label className="check-line">
                     <input
@@ -252,15 +252,28 @@ export function Dialog(p: Props) {
                   ))}
                 </div>
               </div>
-                <hr />
-                <p>
-                  知绘白板 © 2026 afterrain2006。可按
-                  <a href="/GPL-3.0.txt" target="_blank" rel="noreferrer"> GPLv3 </a>
-                  修改和再分发，本程序不提供担保。
-                  <a href="https://github.com/afterrain2006/Zhihui-Whiteboard" target="_blank" rel="noreferrer">查看源码</a>
-                  。汉字笔顺数据采用
-                  <a href="/ARPHICPL.TXT" target="_blank" rel="noreferrer"> Arphic Public License</a>。
-                </p>
+              <hr />
+              <p>
+                知绘白板 © 2026 afterrain2006。可按
+                <a href="/GPL-3.0.txt" target="_blank" rel="noreferrer">
+                  {' '}
+                  GPLv3{' '}
+                </a>
+                修改和再分发，本程序不提供担保。
+                <a
+                  href="https://github.com/afterrain2006/Zhihui-Whiteboard"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  查看源码
+                </a>
+                。汉字笔顺数据采用
+                <a href="/ARPHICPL.TXT" target="_blank" rel="noreferrer">
+                  {' '}
+                  Arphic Public License
+                </a>
+                。
+              </p>
             </>
           )}
           {mode === 'commands' && (
@@ -386,7 +399,7 @@ export function Dialog(p: Props) {
                   </p>
                   <p>
                     仅导入可信文件。PPTX 使用本机 PowerPoint
-                    读取。图片和扫描件没有文字识别，提问时请补充题干。
+                    读取。图片和扫描件可以用“带白板提问”发给能读图的模型。
                   </p>
                 </>
               )}

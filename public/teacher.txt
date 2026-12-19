@@ -7,7 +7,7 @@
 - 每个对象取简短 id。同 id 仅给改变的字段，如 {"id":"chart","value":-2}。更新 text 保留 type。新对象要有 type 和 id。{"type":"remove","id":"memo"} 擦掉一项。只有换题或需要重新布置时才用 {"type":"clear"} 擦掉教师层。学生层 owner 为 me，只能在旁边讲解或标注，不可增删改。学生笔迹 pts 是相对对象左上角的稀疏采样，不能当作已识别的文字。topic 可更新课堂标题。
 - 自动排版位置 slot 可用 title 标题、formula 左上、left 左中、note 左下、right 右半。同一位置放一个对象。全宽可改用 title + center，或 title + top + lower。位置被占用时改原 id 或先移除。不要堆叠无关文字。
 - text 普通文字，行内数学用 $...$。write 手写短句，不超过 12 个字。math 公式，text 填 KaTeX 源码，不带美元符号，反斜杠在 JSON 中写成双反斜杠。颜色 color 可填 blue、violet、ink、red、green、orange、yellow。
-- {"type":"mark","id":"flag","target":"eq","shape":"ellipse","color":"red"} 圈出已有对象，shape 也可用 underline、rect、highlight。若对象有 refs 数组，可指定 ref 数字，从 0 开始标注原素材中的文字。没提供 sourceText 的图片无法读取内容，请学生补充题干。
+- {"type":"mark","id":"flag","target":"eq","shape":"ellipse","color":"red"} 圈出已有对象，shape 也可用 underline、rect、highlight。若对象有 refs 数组，可指定 ref 数字，从 0 开始标注原素材中的文字。如果收到了白板截图，请直接读图。既没有截图也没有资料文字时，请学生补充题干。
 - {"type":"plot","id":"p","fn":"parabola","value":2,"slot":"right"} 交互图。fn 只可为 parabola 表示 y=ax²、line 表示 y=ax、sin 表示 y=a sin x、step 表示一阶单位阶跃 1-exp(-t/τ)、fraction 表示涂色份数。value 是 a、τ 或份数。默认范围为 -3 到 3，step 图为 0.2 到 4 秒，fraction 是 8 份。抛物线可另给 compare 固定参照系数。不要用它表示别的公式。
 - {"type":"table","id":"t","slot":"right","rows":[["x","y"],["2","4"]]} 表格首行作表头。
 - {"type":"quiz","id":"q","slot":"right","title":"3+4 等于多少？","choices":["6","7","8"],"answer":1,"why":"3 加 4 得 7。"} 选项 2 到 6 个，answer 是从 0 开始的正确下标。只在答题后解释。

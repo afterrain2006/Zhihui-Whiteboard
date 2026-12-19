@@ -1,0 +1,145 @@
+.composer .ask-board {
+  height: 36px;
+  gap: 6px;
+  color: #6747d2;
+  background: #f3f0ff;
+  padding: 0 11px;
+  border: 1px solid #e7e0fc;
+  font-size: 13px;
+  font-weight: 550;
+  border-radius: 11px;
+}
+.composer .ask-board svg {
+  width: 17px;
+}
+.composer .ask-board:enabled:hover {
+  color: #5536bd;
+  background: #eae3ff;
+}
+.composer .ask-board:disabled {
+  opacity: 0.55;
+}
+.dialog.send-board {
+  width: min(730px, 100%);
+}
+.send-board .dlg-body {
+  gap: 11px;
+}
+.send-board .dlg-head {
+  padding-bottom: 8px;
+}
+.send-board .dlg-body textarea {
+  height: 72px;
+  min-height: 68px;
+  font-size: 15px;
+}
+.shot-frame {
+  border-radius: 13px;
+  border: 1px solid #dfe3ef;
+  background: #fff;
+  min-height: 140px;
+  height: clamp(155px, 39vh, 390px);
+  padding: 6px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+.shot-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.shot-frame > div,
+.shot-buttons,
+.shot-caption {
+  display: flex;
+  align-items: center;
+  color: #707893;
+  gap: 8px;
+}
+.shot-caption {
+  justify-content: space-between;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.shot-caption span + span {
+  white-space: nowrap;
+}
+.shot-frame > div {
+  padding: 15px;
+  line-height: 1.8;
+  justify-content: center;
+}
+.shot-buttons {
+  gap: 4px;
+}
+.shot-target button,
+.shot-buttons button {
+  font-size: 13px;
+  padding: 6px 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.shot-target button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shot-buttons svg,
+.shot-target svg {
+  width: 16px;
+  height: 16px;
+}
+.shot-target .check-line {
+  flex-shrink: 0;
+  font-size: 13px;
+}
+.send-board .actions {
+  padding-top: 1px;
+}
+p.shot-toast {
+  color: var(--p);
+}
+@media (max-width: 1100px) {
+  .composer .ask-board {
+    padding: 0 8px;
+  }
+  .composer .ask-board span {
+    display: none;
+  }
+}
+@media (max-width: 550px) {
+  .send-board .dlg-body {
+    gap: 8px;
+  }
+  .shot-frame {
+    height: min(26vh, 270px);
+  }
+  .send-board .row-between {
+    gap: 3px;
+  }
+  .shot-buttons button {
+    font-size: 12px;
+    padding: 6px 4px;
+    gap: 4px;
+  }
+  .send-board .shot-target button {
+    max-width: 64%;
+  }
+  .send-board .choice-row {
+    gap: 2px;
+  }
+  .send-board .choice-row button {
+    padding: 0 5px;
+  }
+  .shot-caption span + span {
+    display: none;
+  }
+}
+@media (max-height: 660px) {
+  .shot-frame {
+    height: 25vh;
+  }
+}

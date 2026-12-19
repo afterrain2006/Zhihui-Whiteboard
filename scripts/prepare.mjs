@@ -37,6 +37,7 @@ for (const lib of [
   'katex',
   'jsonrepair',
   'idb-keyval',
+  'html-to-image',
   '@babel/runtime',
   'commander',
 ]) {
