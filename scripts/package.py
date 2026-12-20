@@ -81,7 +81,7 @@ def pack(folder,filename,files):
         print(filename.name,len(z.namelist()),filename.stat().st_size)
 
 files=[base/p for p in ('README.md','使用说明.md','index.html','tsconfig.json','vite.config.ts','package.json','package-lock.json','server.mjs','public/mark.svg','public/teacher.txt','public/advanced.txt')]
-files+=[base/p for p in ('LICENSE','.gitignore','.gitattributes','docs/classroom.png','docs/ask-board.png','docs/ARPHICPL.TXT')]
+files+=[base/p for p in ('LICENSE','.gitignore','.gitattributes','docs/classroom.png','docs/ask-board.png','docs/conversation.png','docs/ARPHICPL.TXT')]
 files+=list((base/'src').glob('*.ts*'))+list((base/'src').glob('*.css'))
 files+=[base/'scripts'/p for p in ('prepare.mjs','package.py','slide.ps1')]
 files+=list((base/'tests').glob('*.mjs'))

@@ -4,6 +4,7 @@ import { customExample } from './custom'
 import { Rich } from './Ink'
 import { material } from './material'
 import { brief, type Item, type Scene, type Settings } from './protocol'
+import { replyBudget } from './teaching'
 export const engines = { demo: '离线试讲', deepseek: 'DeepSeek', local: '本地模型', compat: '兼容接口' }
 const preset = {
   demo: ['', ''],
@@ -149,7 +150,14 @@ export function Dialog(p: Props) {
     const files = await Promise.all(
       ['/teacher.txt', '/advanced.txt'].map((f) => fetch(f).then((r) => r.text())),
     )
-    copy(files.join('\n') + '\n下面是当前白板的信息\n' + JSON.stringify(brief(p.scene)) + '\n我的问题是：')
+    copy(
+      files.join('\n') +
+        '\n下面是当前白板的信息\n' +
+        JSON.stringify(brief(p.scene)) +
+        '\n同一块板书可以讲很多轮。本轮 say 和 ask 合计最多 ' +
+        replyBudget() +
+        ' 字。等我回应再往下讲。\n我的反馈是 ',
+    )
   }
   const isBoard = file?.name.toLowerCase().endsWith('.zhihui')
   return (
@@ -214,7 +222,7 @@ export function Dialog(p: Props) {
                     onChange={(e) => store(e.target.value)}
                   />
                   <p>
-                    普通提问包含近期对话、白板对象和资料提取的文字。“带白板提问”按预览范围发送，可手动取消附图。答题和拖动不会自动调用。指令解析失败时最多重试一次。
+                    每轮只讲一个小点。普通提问会带上讲解进度、近期对话、白板对象和资料文字。“带白板提问”只发预览范围和问题。格式错误、讲解过长或意外清屏时最多重试一次。
                   </p>
                   <label className="check-line">
                     <input
@@ -260,11 +268,7 @@ export function Dialog(p: Props) {
                   GPLv3{' '}
                 </a>
                 修改和再分发，本程序不提供担保。
-                <a
-                  href="https://github.com/afterrain2006/Zhihui-Whiteboard"
-                  target="_blank"
-                  rel="noreferrer"
-                >
+                <a href="https://github.com/afterrain2006/Zhihui-Whiteboard" target="_blank" rel="noreferrer">
                   查看源码
                 </a>
                 。汉字笔顺数据采用
@@ -376,12 +380,7 @@ export function Dialog(p: Props) {
                   {file && /\.(pdf|pptx)$/i.test(file.name) && (
                     <div className="row-between">
                       <strong>提取第几页作为素材</strong>
-                      <input
-                        type="number"
-                        min={1}
-                        value={page}
-                        onChange={(e) => setPage(+e.target.value)}
-                      />
+                      <input type="number" min={1} value={page} onChange={(e) => setPage(+e.target.value)} />
                     </div>
                   )}
                   <div className="choice-row">
@@ -432,6 +431,11 @@ export function Dialog(p: Props) {
                         <Rich s={s.text} />
                       </p>
                     ))}
+                    {r.ask && (
+                      <p className="log-ask">
+                        <Rich s={r.ask} />
+                      </p>
+                    )}
                   </div>
                 ))}
             </>

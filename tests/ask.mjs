@@ -143,6 +143,8 @@ try {
   assert.equal(info.学生反馈, question)
   const sent = info.当前课堂
   assert.equal(sent.scope, 'drafts')
+  assert.ok(!sent.同板续讲 && !sent.progress)
+  assert.match(history[0].messages[0].content, /多轮对话讲同一块板书/)
   assert.equal(sent.items.length, 2)
   assert.ok(sent.items.some((n) => n.type === 'text' && n.text === answer))
   assert.ok(sent.items.some((n) => n.type === 'stroke' && n.pts.length > 2))

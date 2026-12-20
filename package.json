@@ -1,6 +1,6 @@
 {
   "name": "zhihui-board",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A local interactive AI tutoring whiteboard with Chinese handwriting and live diagrams.",
   "license": "GPL-3.0-only",
   "repository": {
@@ -14,7 +14,7 @@
     "build": "node scripts/prepare.mjs && tsc && vite build",
     "start": "node server.mjs",
     "dev": "vite",
-    "test": "node tests/check.mjs && node tests/ask.mjs"
+    "test": "node tests/check.mjs && node tests/ask.mjs && node tests/teaching.mjs"
   },
   "keywords": [
     "ai-tutor",

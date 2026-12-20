@@ -928,6 +928,85 @@ aside {
   color: #7351eb;
   fill: #7153ec18;
 }
+.round {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: #776fa1;
+  margin-left: 2px;
+}
+.earlier {
+  flex: none;
+  color: #616c84;
+  font-size: 14px;
+  line-height: 1.74;
+}
+.earlier .katex {
+  font-size: 1.06em;
+}
+.exchange {
+  margin-bottom: 15px;
+}
+.past-say {
+  padding: 0 0 16px;
+  border-bottom: 1px solid #eeedf5;
+}
+.past-turn {
+  display: block;
+  margin: 0 0 5px;
+  color: #83859e;
+  font-size: 12px;
+}
+.past-ask {
+  margin-top: 4px;
+  color: #625590;
+}
+.prior-question {
+  width: fit-content;
+  max-width: 93%;
+  margin: 0 0 10px auto;
+  padding: 7px 13px;
+  color: #625c83;
+  background: #f6f5fa;
+  border-radius: 12px 12px 4px 12px;
+}
+.notes .part:has(+ .checkpoint)::before {
+  display: none;
+}
+.notes .part:has(+ .checkpoint) {
+  padding-bottom: 16px;
+}
+@media print {
+  .earlier {
+    display: none;
+  }
+}
+.checkpoint {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: #f3f1ff;
+  color: #5037a9;
+  padding: 14px 15px;
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 1.85;
+}
+.checkpoint svg {
+  flex: none;
+  margin-top: 4px;
+  color: var(--p);
+}
+.checkpoint p {
+  min-width: 0;
+}
+.checkpoint .katex {
+  font-size: 1.1em;
+}
+.log-line p.log-ask {
+  color: #5c48c7;
+}
 .aside-head button {
   color: #7e8499;
   width: 32px;
@@ -981,6 +1060,8 @@ aside {
   color: white;
 }
 .ordinal {
+  display: inline-grid;
+  place-items: center;
   color: #6e52db;
   border-radius: 50%;
   background: #f0edff;
@@ -1025,6 +1106,11 @@ aside {
   color: #5c48c7;
 }
 .last-question {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  flex: none;
   background: #f2f0ff;
   border-radius: 16px 16px 4px 16px;
   color: #5f4db1;
@@ -1044,6 +1130,44 @@ aside {
   gap: 8px;
   flex-direction: column;
   flex: none;
+}
+@media screen and (max-width: 960px) {
+  .aside-head .aside-title {
+    gap: 6px;
+  }
+  .round {
+    font-size: 11px;
+  }
+}
+@media screen and (max-width: 800px) and (orientation: portrait), screen and (max-height: 530px) {
+  .checkpoint {
+    padding: 6px 10px;
+    gap: 7px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .checkpoint svg {
+    margin-top: 2px;
+    width: 16px;
+    height: 17px;
+  }
+  .last-question {
+    -webkit-line-clamp: 1;
+  }
+  .notes .part:has(+ .checkpoint) {
+    padding-bottom: 8px;
+  }
+  .earlier {
+    display: none;
+  }
+  .notes .suggest {
+    display: none;
+  }
+}
+@media screen and (max-width: 800px) and (max-height: 795px) {
+  .notes:has(.checkpoint) .last-question {
+    display: none;
+  }
 }
 .ask-label {
   font-weight: 550;

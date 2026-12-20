@@ -43,7 +43,7 @@ async function body(req, limit = 360000) {
   return Buffer.concat(chunks)
 }
 async function lesson(req, res) {
-  const { engine, url, key, model, advanced, scene, question, fix, boardImage } = JSON.parse(
+  const { engine, url, key, model, advanced, scene, question, fix, boardImage, replyLimit } = JSON.parse(
     (await body(req, 16 * 1024 * 1024)).toString('utf8'),
   )
   if (typeof model !== 'string' || !model.trim() || !question) throw Error('请填写模型名称和问题。')
@@ -64,8 +64,7 @@ async function lesson(req, res) {
   if (engine === 'local' && !['localhost', '127.0.0.1', '[::1]'].includes(base.hostname))
     throw Error('本地模型仅允许本机地址。')
   if (engine === 'deepseek' && !key?.trim()) throw Error('请先在设置里填入 DeepSeek API Key。')
-  base.pathname =
-    base.pathname.replace(/\/+$/, '').replace(/\/chat\/completions$/, '') + '/chat/completions'
+  base.pathname = base.pathname.replace(/\/+$/, '').replace(/\/chat\/completions$/, '') + '/chat/completions'
   const headers = { 'Content-Type': 'application/json' }
   if (key?.trim()) headers.Authorization = 'Bearer ' + key.trim()
   const prompt = (await getText('teacher.txt')) + (advanced ? '\n' + (await getText('advanced.txt')) : '')
@@ -100,8 +99,11 @@ async function lesson(req, res) {
         '指出首个具体问题，优先用 mark 标注已有 id，不凭空添加题设或重画整板。',
       ].join('\n')
     : ''
+  const limit = Number.isInteger(replyLimit) ? Math.min(96, Math.max(32, replyLimit)) : 70
+  const reminder =
+    '同一块板书可以讲很多轮。本轮 say 和 ask 合计最多 ' + limit + ' 字。只解释当前这一步，等学生回应。'
   const messages = [
-    { role: 'system', content: prompt + '\n' + instruction },
+    { role: 'system', content: [prompt, instruction, reminder].join('\n') },
     {
       role: 'user',
       content: imageAttached

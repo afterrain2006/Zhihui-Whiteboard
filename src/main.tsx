@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { get, set as store } from 'idb-keyval'
 import {
@@ -41,6 +41,7 @@ import {
   type Item,
 } from './protocol'
 import { initial, demo, lessons, answerTurn } from './lessons'
+import { checkTeaching, replyBudget } from './teaching'
 import { inkReady, Rich } from './Ink'
 import './style.css'
 import './dialogs.css'
@@ -66,9 +67,19 @@ function validate(raw: string) {
     !s.suggestions.every(str) ||
     !Array.isArray(s.parts) ||
     !s.parts.every((p) => str(p.text)) ||
+    (s.progress !== undefined &&
+      (!s.progress ||
+        !Number.isSafeInteger(s.progress.round) ||
+        s.progress.round < 0 ||
+        [s.progress.ask, s.progress.next, s.progress.focus].some((x) => x !== undefined && !str(x)))) ||
     !Array.isArray(s.log) ||
     !s.log.every(
-      (r) => str(r.question) && Array.isArray(r.parts) && r.parts.every((p) => str(p.text)) && str(r.time),
+      (r) =>
+        str(r.question) &&
+        Array.isArray(r.parts) &&
+        r.parts.every((p) => str(p.text)) &&
+        str(r.time) &&
+        (r.ask === undefined || str(r.ask)),
     )
   )
     throw Error('课堂记录不完整。')
@@ -101,12 +112,8 @@ function validate(raw: string) {
       throw Error('表格数据缺失。')
     if (n.type === 'quiz' && (!Array.isArray(n.choices) || !n.choices.every(str) || !str(n.title)))
       throw Error('题目数据缺失。')
-    if (n.type === 'custom' && (!str(n.code) || n.code!.length > 9000))
-      throw Error('自定义组件代码不完整。')
-    if (
-      (n.type === 'plot' || n.type === 'custom') &&
-      ![n.value, n.min, n.max, n.step].every(Number.isFinite)
-    )
+    if (n.type === 'custom' && (!str(n.code) || n.code!.length > 9000)) throw Error('自定义组件代码不完整。')
+    if ((n.type === 'plot' || n.type === 'custom') && ![n.value, n.min, n.max, n.step].every(Number.isFinite))
       throw Error('组件参数不完整。')
     if (n.type === 'plot' && !['parabola', 'step', 'fraction', 'line', 'sin'].includes(n.fn || ''))
       throw Error('未知图像类型。')
@@ -126,6 +133,8 @@ function speech(s: Scene) {
   const v = new SpeechSynthesisUtterance(
     s.parts
       .map((t) => t.text)
+      .concat(s.progress?.ask || [])
+      .filter(Boolean)
       .join('。')
       .replace(/[\$*{}\\]/g, '')
       .replaceAll('^2', '的平方')
@@ -137,6 +146,58 @@ function speech(s: Scene) {
   v.rate = 1
   speechSynthesis.speak(v)
   return true
+}
+// Show whole older exchanges only when they leave the current exchange fully in view.
+function Earlier({ scene }: { scene: Scene }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const round = scene.progress?.round || 1
+  const records = scene.log.slice(-Math.min(round, 3), -1)
+  useLayoutEffect(() => {
+    const el = ref.current
+    const notes = el?.parentElement
+    if (!el || !notes) return
+    const fit = () => {
+      const cards = Array.from(el.children) as HTMLElement[]
+      for (const card of cards) card.hidden = true
+      for (const card of cards.reverse()) {
+        card.hidden = false
+        if (notes.scrollHeight > notes.clientHeight + 1) {
+          card.hidden = true
+          break
+        }
+      }
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    for (const child of Array.from(notes.children)) if (child !== el) observer.observe(child)
+    observer.observe(notes)
+    return () => observer.disconnect()
+  }, [scene.log])
+  if (!records.length) return null
+  return (
+    <div ref={ref} className="earlier">
+      {records.map((r, i) => (
+        <div key={i} className="exchange">
+          {r.question && <div className="prior-question">{r.question}</div>}
+          <div className="past-say">
+            <span className="past-turn">第 {round - records.length + i} 轮</span>
+            <div>
+              {r.parts.map((p, j) => (
+                <p key={j}>
+                  <Rich s={p.text} />
+                </p>
+              ))}
+              {r.ask && (
+                <p className="past-ask">
+                  <Rich s={r.ask} />
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  )
 }
 function App({ first, preferences }: { first: Scene; preferences: Config }) {
   const [scene, render] = useState(first),
@@ -349,7 +410,7 @@ function App({ first, preferences }: { first: Scene; preferences: Config }) {
       notice('先填写密钥，问题已经替你保留。')
       return
     }
-    if (!attachment && q.startsWith('{') && q.includes('"draw"')) {
+    if (!attachment && q.startsWith('{') && /"(draw|say|ask)"/.test(q)) {
       try {
         execute(q)
         write('')
@@ -382,6 +443,7 @@ function App({ first, preferences }: { first: Scene; preferences: Config }) {
         apply({ ...next, lesson })
       } else {
         let fix = ''
+        const replyLimit = replyBudget()
         for (let tries = 0; tries < 2; tries++) {
           loading(tries ? '正在修正白板指令…' : '老师正在思考…')
           const response = await fetch('/api/teach', {
@@ -389,6 +451,7 @@ function App({ first, preferences }: { first: Scene; preferences: Config }) {
             headers: { 'Content-Type': 'application/json', 'X-Zhihui': '1' },
             body: JSON.stringify({
               ...cfg,
+              replyLimit,
               scene: attachment?.data ?? brief(sent),
               boardImage: attachment?.image,
               question: q,
@@ -402,6 +465,7 @@ function App({ first, preferences }: { first: Scene; preferences: Config }) {
           if (abort.signal.aborted) return
           try {
             const t = readTurn(data.answer)
+            checkTeaching(t, sent, q, replyLimit, attachment?.data.scope === 'drafts')
             if (!cfg.advanced && t.draw.some((a) => ['custom', 'stroke'].includes(a.type || '')))
               throw Error('请用基础组件，不要生成 custom 或 stroke。')
             const label = attachment
@@ -441,12 +505,7 @@ function App({ first, preferences }: { first: Scene; preferences: Config }) {
     const selected = { ...s, items: s.items.map((v) => (v.id === n.id ? { ...v, choice: i } : v)) }
     const turn = answerTurn(n, i)
     turn.draw = []
-    if (
-      cfg.engine === 'demo' &&
-      n.id === 'quiz' &&
-      n.answer === i &&
-      s.items.some((t) => t.id === 'graph')
-    ) {
+    if (cfg.engine === 'demo' && n.id === 'quiz' && n.answer === i && s.items.some((t) => t.id === 'graph')) {
       if (n.title?.includes('抛物线')) turn.draw = [{ id: 'graph', value: -2, compare: -1, level: -2 }]
       else if (n.title?.includes('2 s')) turn.draw = [{ id: 'graph', value: 2 }]
       else if (n.title?.includes('半块')) turn.draw = [{ id: 'graph', value: 4 }]
@@ -498,13 +557,19 @@ function App({ first, preferences }: { first: Scene; preferences: Config }) {
     } else window.speechSynthesis?.cancel()
     config({ ...cfg, voice: !cfg.voice })
   }
-  const [pointId, beacon] = useState(0)
+  const pointId = useRef(0)
+  useEffect(() => {
+    window.clearTimeout(pointId.current)
+    point(scene.progress?.focus || '')
+    pointId.current = window.setTimeout(() => point(''), 4800)
+    return () => window.clearTimeout(pointId.current)
+  }, [scene.progress])
   function locate(id?: string) {
     if (!id || !scene.items.some((n) => n.id === id)) return
     if (play?.pending.includes(id)) stop()
     point(id)
-    window.clearTimeout(pointId)
-    beacon(window.setTimeout(() => point(''), 2400))
+    window.clearTimeout(pointId.current)
+    pointId.current = window.setTimeout(() => point(''), 2400)
   }
   return (
     <div
@@ -656,7 +721,12 @@ function App({ first, preferences }: { first: Scene; preferences: Config }) {
                 value={text}
                 rows={1}
                 aria-label="学习反馈"
-                placeholder={busy || '告诉我你的想法，比如「这一步我没看懂」'}
+                placeholder={
+                  busy ||
+                  (scene.progress?.ask
+                    ? '直接回答，也可以说「这里没懂」'
+                    : '告诉我你的想法，比如「这一步我没看懂」')
+                }
                 maxLength={3000}
                 onChange={(e) => write(e.target.value)}
                 onKeyDown={(e) => {
@@ -708,6 +778,7 @@ function App({ first, preferences }: { first: Scene; preferences: Config }) {
               <div className="aside-title">
                 <Sparkles size={20} strokeWidth={2.1} />
                 随堂讲解
+                {scene.progress && <span className="round">第 {scene.progress.round} 轮</span>}
               </div>
               <div>
                 <button
@@ -726,8 +797,13 @@ function App({ first, preferences }: { first: Scene; preferences: Config }) {
                 </button>
               </div>
             </div>
-            <div className="notes" ref={right}>
-              {scene.question && <div className="last-question">{scene.question}</div>}
+            <div className="notes" ref={right} aria-live="polite">
+              {!busy && scene.progress && <Earlier scene={scene} />}
+              {scene.question && (
+                <div className="last-question" title={scene.question}>
+                  {scene.question}
+                </div>
+              )}
               {busy ? (
                 <div className="thinking">
                   <LoaderCircle className="spinning" size={18} />
@@ -751,26 +827,38 @@ function App({ first, preferences }: { first: Scene; preferences: Config }) {
                         if (e.key === 'Enter') locate(part.focus)
                       }}
                     >
-                      <span className="ordinal">{i + 1}</span>
+                      <span className="ordinal">
+                        {scene.parts.length === 1 ? <PenLine size={14} aria-hidden /> : i + 1}
+                      </span>
                       <p>
                         <Rich s={part.text} />
                       </p>
                     </div>
                   ))}
+                  {scene.progress?.ask && (
+                    <div className="checkpoint">
+                      <MessageCircleQuestion size={19} />
+                      <p>
+                        <Rich s={scene.progress.ask} />
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
-              <div className="suggest">
-                <div className="ask-label">
-                  <MessageCircleQuestion size={16} />
-                  接着问
+              {!busy && !scene.progress?.ask && (
+                <div className="suggest">
+                  <div className="ask-label">
+                    <MessageCircleQuestion size={16} />
+                    接着问
+                  </div>
+                  {scene.suggestions.map((q, i) => (
+                    <button key={i} disabled={!!busy} onClick={() => send(q)}>
+                      <span>{q}</span>
+                      <ArrowUpRight size={16} />
+                    </button>
+                  ))}
                 </div>
-                {scene.suggestions.map((q, i) => (
-                  <button key={i} disabled={!!busy} onClick={() => send(q)}>
-                    <span>{q}</span>
-                    <ArrowUpRight size={16} />
-                  </button>
-                ))}
-              </div>
+              )}
             </div>
           </aside>
         )}

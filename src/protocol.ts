@@ -56,7 +56,13 @@ export type Item = {
 }
 export type Ref = { text: string; x: number; y: number; w: number; h: number }
 export type Part = { text: string; focus?: string }
-export type RecordLine = { question: string; parts: Part[]; time: string }
+export type RecordLine = { question: string; parts: Part[]; time: string; ask?: string }
+export type Progress = {
+  round: number
+  focus?: string
+  ask?: string
+  next?: string
+}
 export type Scene = {
   topic: string
   lesson: string
@@ -65,9 +71,17 @@ export type Scene = {
   suggestions: string[]
   question: string
   log: RecordLine[]
+  progress?: Progress
 }
 export type Action = { type?: string; id?: string; [key: string]: any }
-export type Turn = { draw: Action[]; say: (string | Part)[]; suggest?: string[]; topic?: string }
+export type Turn = {
+  draw: Action[]
+  say: (string | Part)[]
+  suggest?: string[]
+  topic?: string
+  ask?: string
+  next?: string
+}
 export type Settings = {
   engine: 'demo' | 'deepseek' | 'local' | 'compat'
   model: string
@@ -103,8 +117,7 @@ export const slots: Record<string, number[]> = {
 const types = ['text', 'write', 'math', 'table', 'plot', 'quiz', 'shape', 'stroke', 'custom']
 const num = (v: any, d: number, l: number, h: number) =>
   v != null && Number.isFinite(+v) ? Math.min(h, Math.max(l, +v)) : d
-const str = (v: any, n = 320) =>
-  typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, n) : ''
+const str = (v: any, n = 320) => (typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, n) : '')
 const word = (v: any) => str(v, 50).replace(/[^a-zA-Z0-9_\u4e00-\u9fff.-]/g, '')
 export function tint(v: any, fallback = colors.ink) {
   return /^#[a-f\d]{6}$/i.test(v)
@@ -148,10 +161,14 @@ export function readTurn(raw: string): Turn {
     .slice(0, 6)
     .map(readPart)
     .filter((p) => p.text.trim())
-  if (!draw.length && !parts.length) throw Error('这轮既没有板书也没有讲解，原来的内容已保留。')
+  const ask = str(t.ask, 200).trim()
+  if (!draw.length && !parts.length && !ask) throw Error('这轮既没有板书也没有讲解，原来的内容已保留。')
+  if (parts[0] && !parts[0].focus && t.focus) parts[0].focus = word(t.focus)
   return {
     draw,
     say: parts,
+    ask,
+    next: str(t.next, 100).trim(),
     topic: str(t.topic, 55),
     suggest: Array.isArray(t.suggest)
       ? t.suggest
@@ -216,9 +233,7 @@ function buildItem(a: Action, old: Item | undefined, items: Item[]): Item {
     if (!n.text) throw Error('请为 ' + id + ' 指定 text。')
   }
   if (type === 'shape') {
-    n.shape = ['arrow', 'line', 'rect', 'ellipse', 'underline', 'highlight', 'arc', 'curve'].includes(
-      p.shape,
-    )
+    n.shape = ['arrow', 'line', 'rect', 'ellipse', 'underline', 'highlight', 'arc', 'curve'].includes(p.shape)
       ? p.shape
       : 'arrow'
     n.thick = num(p.thick, 3, 1, 24)
@@ -344,11 +359,27 @@ export function applyTurn(scene: Scene, t: Turn, question: string): Scene {
   }
   if (items.filter((n) => !n.owner).length > 120) throw Error('白板上内容过多，请先擦掉用不到的板书。')
   const parts = t.say.map(readPart).filter((s) => s.text)
+  const reset = t.draw.some((a) => a.type === 'clear')
+  const previous = reset ? undefined : scene.progress
+  const teaching = !!(parts.length || t.ask)
+  const exists = (id?: string) => (id && items.some((n) => n.id === id) ? id : undefined)
+  const changed = items.findLast((n) => !n.owner && !scene.items.includes(n))
+  const focus = exists(parts.find((p) => exists(p.focus))?.focus) || changed?.id || exists(previous?.focus)
+  if (parts.length === 1 && !exists(parts[0].focus)) parts[0].focus = focus
+  const progress: Progress | undefined = teaching
+    ? {
+        round: (previous?.round || 0) + 1,
+        ask: t.ask || undefined,
+        next: t.next || undefined,
+        focus,
+      }
+    : previous
   const log = scene.log
     .concat([
       {
         question,
         parts,
+        ask: t.ask,
         time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
       },
     ])
@@ -357,7 +388,8 @@ export function applyTurn(scene: Scene, t: Turn, question: string): Scene {
     ...scene,
     topic: t.topic || scene.topic,
     items,
-    parts: parts.length ? parts : scene.parts,
+    progress,
+    parts: teaching || reset ? parts : scene.parts,
     suggestions: t.suggest?.length ? t.suggest : ['这一步没看懂', '换个例子', '出道题考我'],
     question,
     log,
@@ -366,6 +398,13 @@ export function applyTurn(scene: Scene, t: Turn, question: string): Scene {
 export function brief(s: Scene) {
   return {
     topic: s.topic,
+    同板续讲: {
+      已讲轮数: s.progress?.round || 0,
+      刚才指向: s.progress?.focus,
+      上一轮问题: s.progress?.ask,
+      后续思路: s.progress?.next,
+      提醒: '先回应学生这句话。沿用原板，只讲一个小点，然后停下来等学生。',
+    },
     items: s.items.slice(-140).map((n) => {
       const { src, pts, sourceText, refs, code, delay, ...v } = n
       return {
@@ -377,12 +416,13 @@ export function brief(s: Scene) {
       }
     }),
     parts: s.parts,
-    recent: s.log.slice(-4).map((r) => [
+    recent: s.log.slice(-Math.min(s.progress?.round || 4, 4)).map((r) => [
       r.question.slice(0, 600),
       r.parts
         .map((p) => p.text)
         .join(' ')
         .slice(0, 600),
+      r.ask || '',
     ]),
   }
 }

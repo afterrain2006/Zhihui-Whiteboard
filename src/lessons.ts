@@ -70,15 +70,9 @@ const widthNote = [
 const intro: Turn = {
   topic: '二次函数的图像与性质',
   draw: [clear, ...head, plot(), ...directions, ...widthNote],
-  say: [
-    part('formula', '先看左边的式子。这里的 $a$ 是二次项系数，今天我们只改变它，看看抛物线会怎么变。'),
-    part('up', '先看**正负号**。当 $a>0$ 时，开口向上。把 $a$ 调成负数，整条曲线就会翻到 $x$ 轴下方。'),
-    part(
-      'graph',
-      '再看**绝对值**。试着把 $a$ 从 $1$ 拖到 $2$，观察同一高度上，两条分支之间的距离有什么变化。',
-    ),
-  ],
-  suggest: ['为什么会变窄？', '换个例子讲讲', '出道题考我'],
+  say: [part('formula', '先看 $y=ax^2$。取 $x=1$，平方后还是 1。')],
+  ask: '这时 $y$ 等于哪个系数？',
+  next: '由 y=a 推出开口方向，再谈宽窄。',
 }
 const control: Turn = {
   topic: '一阶系统的阶跃响应',
@@ -89,15 +83,10 @@ const control: Turn = {
     plot('step', 1),
     txt('step', '单位阶跃输入', 48, 277, 410, 56, 32, { bold: true }),
     math('response', 'y(t)=1-e^{-t/\\tau}', 53, 348, 440, 84, 42),
-    pen('hint', '当 t = τ 时', 53, 467, 450, 56, 39),
-    math('value', 'y(\\tau)=1-e^{-1}\\approx 63.2\\%', 53, 533, 490, 78, 33, { color: 'blue' }),
   ],
-  say: [
-    part('formula', '输入从 0 突然变成 1，输出要多久才能跟上？先看这个初值为零的一阶系统。'),
-    part('value', '在 $t=\\tau$ 时，指数恰好是 $-1$。输出已经走完最终变化量的 **63.2%**。'),
-    part('graph', '把时间常数 $\\tau$ 拉大。到达相同比例需要更长的时间，稳态值仍然是 1。'),
-  ],
-  suggest: ['为什么是 63.2%？', '用电容充电举例', '出道题考我'],
+  say: [part('response', '输入从 0 跳到 1。响应式中的指数由时间和时间常数的比值决定。')],
+  ask: '令 $t=\\tau$，指数 $-t/\\tau$ 等于几？',
+  next: '等学生代入，再解释剩余误差和 63.2% 的关系。',
 }
 const fractions: Turn = {
   topic: '认识分数',
@@ -111,28 +100,158 @@ const fractions: Turn = {
     pen('b', '一共的份数', 234, 337, 280, 62, 37),
     shape('a1', 'arrow', 213, 279, 49, 5, 'blue', 3, { angle: 180 }),
     shape('a2', 'arrow', 213, 369, 49, 5, 'blue', 3, { angle: 180 }),
-    pen('note', '分母不变，分子会变', 56, 487, 460, 77, 39, { color: 'green' }),
   ],
-  say: [
-    part('desc', '我们把一块饼分成 **8 份**，每份都一样大。'),
-    part('formula', '一开始涂了 3 份，就写成 $\\frac{3}{8}$，读作八分之三。'),
-    part('graph', '拖动滑块，让涂色的部分正好占半块饼。你数到了几份？'),
+  say: [part('graph', '这块饼平均分成了 8 份，分数线下面的 8 就是总份数。')],
+  ask: '数一数，现在有几份涂了颜色？',
+  next: '根据滑块的实际份数解释分子，再让学生试出一半。',
+}
+const equation: Turn = {
+  topic: '解方程 · 等式两边一起算',
+  draw: [
+    clear,
+    title('解方程 · 等式两边一起算'),
+    shape('rule', 'underline', 252, 82, 363, 10, 'violet', 4),
+    math('eq', '3(x-2)=12', 90, 124, 365, 77, 52),
+    pen('whole', '把括号看成一个数', 570, 134, 474, 67, 40),
+    shape('brace', 'underline', 148, 199, 160, 10, 'blue', 3),
   ],
-  suggest: ['演示一半', '我还没懂', '出道题考我'],
+  say: [part('eq', '括号里的数乘 3，结果是 12。先让它单独留在等号左边。')],
+  ask: '两边同时做什么能消掉乘数 3？',
+  next: '学生先找出除以 3 这一步，等答对再写下一行。',
+}
+
+// A conversation follows the lines already written, including after undo or reopening a classroom.
+function tutorEquation(s: Scene, input: string): Turn {
+  const q = input
+    .trim()
+    .replace(/\s+/g, '')
+    .replaceAll('−', '-')
+    .replace(/[。！!]/g, '')
+    .replace(/^(我觉得|我认为|应该是|应该|我想|先把|先|答案是)/, '')
+    .replace(/^(?:等号)?(?:左右)?两边(?:同时|都|一起)?/, '')
+  const has = (id: string) => s.items.some((n) => n.id === id)
+  const help = /为什么|为啥|不懂|不会|没懂|没看懂|慢点|不明白|怎么|提示|不理解|不确定|[?？]/.test(q)
+  const explain = /继续|往下|告诉我|直接讲|我懂了|下一步|明白了/.test(q) && !help
+  const reveal = /直接.*答案|直接.*结果/.test(q)
+  const mark = (target: string): Action => ({
+    type: 'mark',
+    id: 'coach',
+    target,
+    shape: 'underline',
+    color: 'orange',
+  })
+  const division = [
+    math('divided', 'x-2=4', 90, 245, 365, 74, 48),
+    pen('divideNote', '两边同除以 3', 571, 248, 449, 68, 40),
+  ]
+  const addition = [
+    math('solved', 'x=6', 90, 356, 365, 78, 49, { color: 'violet' }),
+    pen('addNote', '两边同时加 2', 571, 361, 443, 68, 40),
+  ]
+  const clearHint: Action = { type: 'remove', id: 'coach' }
+  if (reveal || has('checkedEq'))
+    return {
+      draw: reveal ? [clearHint, ...division, ...addition] : [],
+      say: [part('solved', '解是 $x=6$。两边先同除以 3，再同时加 2。代回左边得到 12。')],
+      suggest: ['从头再来', '学分数', '讲讲二次函数'],
+    }
+  if (!has('divided')) {
+    const shortcut = /^x[=是等于]+6$/i.test(q)
+    const right =
+      /^(?:都|同时|一起|同|先)?(?:除以?|÷|\/)(?:3|三)$|^(?:用?除法|3|三|4|四|x-2=4|12[÷/]3=4)$/.test(q)
+    if ((right || shortcut || explain) && !help)
+      return {
+        draw: [clearHint, ...division],
+        say: [
+          part(
+            'divided',
+            shortcut
+              ? '6 可以满足原式。回看第一步，等号两边同除以 3，右边就剩下 4。'
+              : '两边同除以 3，等式仍然成立。右边 $12÷3=4$，左边只剩括号里的式子。',
+          ),
+        ],
+        ask: '怎样抵消左边的减 2？',
+        next: '等学生提出两边都加 2。',
+      }
+    return {
+      draw: [mark('eq')],
+      say: [
+        part(
+          'eq',
+          /减|-3/.test(q)
+            ? '减 3 只能抵消加 3。这里的 3 和括号是相乘的。'
+            : '想象 3 个同样重的袋子共重 12 千克。只求一袋，就得把总重平分。',
+        ),
+      ],
+      ask: '把 12 平分成 3 份，用什么运算？',
+      next: '还在第一步，先别展示除法结果。',
+    }
+  }
+  if (!has('solved')) {
+    if (
+      (/^(?:都|同时|一起|同|先)?(?:加上?|[+＋])(?:2|二|两)$|^(?:x=|x等于)?(?:6|六)$/i.test(q) ||
+        (/^(?:2|二)$/.test(q) && s.progress?.ask?.includes('加几')) ||
+        explain) &&
+      !help
+    )
+      return {
+        draw: [clearHint, ...addition],
+        say: [part('solved', '等号两边同时加 2，左边的 $-2+2$ 抵消了，右边变成 $4+2$。')],
+        ask: '把 6 代回最初的式子，左边算出几？',
+        next: '检查代入结果是否等于右边的 12。',
+      }
+    return {
+      draw: [mark('divided')],
+      say: [
+        part(
+          'divided',
+          /为什么|除/.test(q)
+            ? '原式左边有 3 个相同的括号。两边同除以 3，左边就只剩一个。'
+            : '目标是让左边只剩 $x$。如果再减 2，左边会变成 $x-4$。',
+        ),
+      ],
+      ask: '要让 $-2$ 变成 0，两边得加几？',
+      next: '还在第二步，先等学生回答。',
+    }
+  }
+  if (/^(?:等于|是|左边是|左边等于)?(?:12|十二)$|=12$/.test(q) || explain)
+    return {
+      draw: [
+        clearHint,
+        math('checkedEq', '3(6-2)=3\\times 4=12', 55, 486, 467, 83, 36, { color: 'green' }),
+        pen('checkNote', '代回原式，两边相等', 574, 494, 496, 68, 39, { color: 'green' }),
+      ],
+      say: [part('checkedEq', '代回原式，左右两边都等于 12。你可以用这个办法检查自己的解。')],
+      suggest: ['从头再来', '学分数', '讲讲二次函数'],
+    }
+  return {
+    draw: [mark('eq')],
+    say: [part('eq', '验算要回到第一行。先算括号，$6-2=4$，再处理括号前面的 3。')],
+    ask: '3 乘 4 等于几？',
+    next: '等学生完成验算。',
+  }
 }
 const blank: Turn = {
   topic: '自由白板',
   draw: [],
   say: [
     '你可以在白板上写下思路，或导入一道题。',
-    '离线时可以试试“讲讲二次函数”“学分数”或“一阶系统”。接入模型后就能自由提问。',
+    '离线时可以试试“解方程”“讲讲二次函数”“学分数”或“一阶系统”。接入模型后就能自由提问。',
   ],
-  suggest: ['讲讲二次函数', '学分数', '一阶系统'],
+  suggest: ['解方程', '讲讲二次函数', '学分数', '一阶系统'],
 }
-export const lessons: Record<string, Turn> = { parabola: intro, step: control, fraction: fractions, blank }
+export const lessons: Record<string, Turn> = {
+  equation,
+  parabola: intro,
+  step: control,
+  fraction: fractions,
+  blank,
+}
 export function initial(lesson = 'parabola'): Scene {
   const fresh: Scene = { topic: '', items: [], parts: [], suggestions: [], question: '', log: [], lesson }
-  return { ...applyTurn(fresh, lessons[lesson] || blank, ''), log: [] }
+  const started = applyTurn(fresh, lessons[lesson] || blank, '')
+  if (lesson === 'blank') return { ...started, log: [], progress: undefined }
+  return started
 }
 export function quizDemo(s: Scene) {
   const k = s.lesson
@@ -185,18 +304,16 @@ export function answerTurn(n: Item, i: number): Turn {
 }
 export function demo(s: Scene, q: string): { turn: Turn; lesson: string } {
   let k = s.lesson
-  if (/二次函数|抛物线/.test(q)) k = 'parabola'
+  if (/解方程|一元一次方程/.test(q)) k = 'equation'
+  else if (/二次函数|抛物线/.test(q)) k = 'parabola'
   else if (/一阶|控制原理|阶跃|时间常数/.test(q)) k = 'step'
   else if (/分数|分饼/.test(q)) k = 'fraction'
   const result = (turn: Turn) => ({ turn, lesson: k })
-  if (k !== s.lesson || /重来|重新|原来|恢复|再看一遍|回到|最初/.test(q)) return result(lessons[k])
+  if (k !== s.lesson || /重来|重新|从头再来|原来|恢复|再看一遍|回到|最初/.test(q)) return result(lessons[k])
+  if (k === 'equation') return result(tutorEquation(s, q))
   const g = s.items.find((n) => n.id === 'graph')
   const task = s.items.find((n) => n.type === 'quiz')
   const v = g?.value ?? 1
-  const restore = {
-    ...lessons[k],
-    draw: lessons[k].draw.map((a) => (a.id === 'graph' ? { ...a, value: v } : a)),
-  }
   if (/考|测|出.*题|练习|做题|试试题/.test(q)) {
     const what = quizDemo(s)
     return result({
@@ -247,10 +364,89 @@ export function demo(s: Scene, q: string): { turn: Turn; lesson: string } {
       say: [
         image
           ? '我标出了资料的首处文字或整张图片。点“带白板提问”，可以把画面发给能看图的模型。'
-          : '离线示范目前有二次函数、分数和一阶系统。',
+          : '离线示范目前有解方程、二次函数、分数和一阶系统。',
         '选择下方的模型后可以接入自己的 API，再发问题。也可以用工具栏中的指令面板导入其他 AI 写的板书。',
       ],
       suggest: blank.suggest,
+    })
+  }
+  const has = (id: string) => s.items.some((n) => n.id === id)
+  const reply = q.trim().replace(/\s/g, '').replaceAll('−', '-')
+  const onward = /^(继续|我?懂了|我?明白了|下一步|接着讲|再往下|我?会了|往下讲)[。！!]*$/.test(reply)
+  if (k === 'step' && has('response') && g && !/电容|例子|生活|实际/.test(q)) {
+    if (has('value') && /^(?:需要|要)?(?:2|两|二)(秒|s)?$/.test(reply))
+      return result({
+        draw: [{ id: 'graph', value: 2 }],
+        say: [part('graph', '当时间常数是 2 秒，曲线在第 2 秒就到达稳态值的 63.2%。')],
+        suggest: ['用电容充电举例', '出道题考我'],
+      })
+    if (has('value'))
+      return result({
+        draw: [],
+        say: [part('graph', '时间常数越大，到达同一比例就越慢。曲线的最终值仍是 1。')],
+        ask: '把滑块调到 2 秒，到达 63.2% 要多久？',
+      })
+    if (has('remaining')) {
+      if (!onward && !/^(0?\.632|63\.2%?|百分之六十三点二)$/.test(reply))
+        return result({
+          draw: [],
+          say: [part('remaining', '0.368 是还差的部分。最终值是 1，所以要把还差的部分减掉。')],
+          ask: '$1-0.368$ 得多少？',
+        })
+      return result({
+        draw: [math('value', 'y(\\tau)=1-e^{-1}\\approx 63.2\\%', 53, 533, 490, 78, 33, { color: 'blue' })],
+        say: [part('value', '走完了 63.2%。只要时间等于一个时间常数，比值就固定为 1。')],
+        ask: '把时间常数调大，到达这个比例会快些还是慢些？',
+      })
+    }
+    if (onward || /^(等于|是)?(-1|负一)$/.test(reply))
+      return result({
+        draw: [math('remaining', 'e^{-1}\\approx 0.368', 53, 446, 454, 68, 35, { color: 'blue' })],
+        say: [part('remaining', '指数是 $-1$。这个指数项表示离最终值还差多少。')],
+        ask: '最终值为 1，还差 0.368，已经走完多少？',
+      })
+    return result({
+      draw: [{ type: 'mark', id: 'expMark', target: 'response', color: 'orange' }],
+      say: [part('response', '此刻时间常数是 ' + v + ' 秒。让时间也等于 ' + v + ' 秒，比值就变成 1。')],
+      ask: '比值前面还有负号，指数等于几？',
+    })
+  }
+  if (k === 'fraction' && has('desc') && g) {
+    const half = /演示一半|半块|一半/.test(q) || (has('note') && /^(4|四)份?$/.test(reply))
+    const count = half ? 4 : v
+    const correct = /^(?:涂了|有)?([0-8零一二三四五六七八])份?$/.exec(reply)
+    const answer = correct
+      ? Number.isNaN(+correct[1])
+        ? '零一二三四五六七八'.indexOf(correct[1])
+        : +correct[1]
+      : -1
+    if (!half && !onward && answer !== count)
+      return result({
+        draw: [],
+        say: [
+          part(
+            'graph',
+            has('note') ? '半块饼的两部分一样多。把 8 平分成两组。' : '先数有颜色的小块，空白的不用数。',
+          ),
+        ],
+        ask: has('note') ? '每组有几份？' : '涂色的有几份？',
+      })
+    return result({
+      draw: [
+        { id: 'graph', value: count },
+        { id: 'formula', text: '\\dfrac{' + count + '}{8}' },
+        pen('note', count === 4 ? '4 份就是半块饼' : '总份数不变', 56, 487, 460, 77, 39, { color: 'green' }),
+      ],
+      say: [
+        part(
+          'formula',
+          count === 4
+            ? '涂了 4 份，剩下 4 份。两部分一样大，所以八分之四就是一半。'
+            : '涂了 ' + count + ' 份，分数线上面就写 ' + count + '。下面仍写总份数 8。',
+        ),
+      ],
+      ask: count === 4 ? undefined : '要涂满半块饼，一共得涂几份？',
+      suggest: ['出道题考我', '回到板书'],
     })
   }
   if (k === 'step') {
@@ -319,28 +515,90 @@ export function demo(s: Scene, q: string): { turn: Turn; lesson: string } {
   }
   const formula = s.items.find((n) => n.id === 'formula')
   const needsHelp =
-    /看不懂|没看懂|不明白|不懂|太快|慢点|慢一|再讲|听不懂|卡住|没懂|没学会|跟不上|不理解|困惑|不太会/.test(
-      q,
-    )
-  if (formula && g && needsHelp && !/宽|窄|绝对值|负|向下|方向|为零/.test(q)) {
+    /看不懂|没看懂|不明白|不懂|太快|慢点|慢一|再讲|听不懂|卡住|没懂|没学会|跟不上|不理解|困惑|不太会/.test(q)
+  if (g && has('width') && g.compare != null && /哪条线/.test(s.progress?.ask || '') && /紫|灰/.test(q)) {
+    const purple = Math.abs(v) > Math.abs(g.compare)
+    if (v === g.compare || Math.sign(v) !== Math.sign(g.compare))
+      return result({
+        draw: [],
+        say: [part('graph', '现在两条线重合或方向不同。调到同号、大小不同的两个系数再比较。')],
+        ask: s.progress?.ask,
+      })
+    if (purple !== /紫/.test(q))
+      return result({
+        draw: [],
+        say: [part('graph', '看同一高度上的交点，离中线越近，开口就越窄。')],
+        ask: s.progress?.ask,
+      })
+    return result({
+      draw: [],
+      say: [part('width', (purple ? '紫' : '灰') + '线离中线更近。绝对值越大，开口越窄。')],
+      suggest: ['出道题考我', '换个例子讲讲'],
+    })
+  }
+  if (
+    g &&
+    has('width') &&
+    v !== 0 &&
+    (/窄|宽|大小|绝对值/.test(q) || (onward && s.progress?.focus === 'width'))
+  ) {
+    const a = Math.abs(v) > 1 ? v : Math.sign(v) * 2
+    const b = Math.sign(v)
+    return result({
+      draw: [
+        { id: 'graph', value: a, compare: b, level: a, style: '' },
+        { type: 'mark', id: 'compareMark', target: 'width', color: 'orange' },
+      ],
+      say: [
+        part(
+          'width',
+          '沿绿线看同一高度。灰线离中线约 ' + number(Math.sqrt(Math.abs(a))) + ' 格，紫线只离 1 格。',
+        ),
+      ],
+      ask: '哪条线开口更窄？',
+    })
+  }
+  if (
+    formula &&
+    g &&
+    has('pos') &&
+    has('neg') &&
+    (needsHelp ||
+      onward ||
+      /^(?:是|等于|y=)?a$|^[+-]?\d+(\.\d+)?$|^(向|在|开口向|在横轴|横轴)?[上下]方?$/i.test(reply)) &&
+    !/宽|窄|绝对值|负|方向|为零/.test(q)
+  ) {
     const a = v || 1,
       pos = a > 0
+    if (s.progress?.focus === 'plug' && !needsHelp) {
+      const correct = pos ? /上/.test(q) : /下/.test(q)
+      if (!correct && !onward)
+        return result({
+          draw: [],
+          say: [part('plug', '纵坐标是 ' + a + '。横轴上方的点纵坐标为正，下方的点为负。')],
+          ask: '这个点在横轴哪一侧？',
+        })
+      return result({
+        draw: [
+          { type: 'mark', id: 'focusSign', target: pos ? 'pos' : 'neg', shape: 'underline', color: 'red' },
+        ],
+        say: [
+          part(
+            'width',
+            '当 $x$ 不为 0，平方总是正数。所以 $a$ 的正负决定开口朝' + (pos ? '上' : '下') + '。',
+          ),
+        ],
+        ask: '符号不变，把绝对值变大，开口会怎么变？',
+      })
+    }
     return result({
       draw: [
         shape('focusCoeff', 'ellipse', formula.x + 98, formula.y + 19, 33, 54, 'red', 3.5),
         { id: 'graph', value: a, style: 'probe' },
-        { type: 'mark', id: 'focusSign', target: pos ? 'pos' : 'neg', shape: 'underline', color: 'red' },
         pen('plug', '代入 x = 1', formula.x + 239, formula.y + 77, 218, 47, 32, { color: 'red' }),
       ],
-      say: [
-        part('focusCoeff', '先只看我圈出来的 $a$，开口大小先放一边。'),
-        part('plug', '代入 $x=1$，就剩下 $y=a$。现在 $a=' + a + '$，所以曲线经过点 $(1,' + a + ')$。'),
-        part(
-          pos ? 'up' : 'down',
-          '这个点在横轴' + (pos ? '上' : '下') + '方。你试着把滑块拖到 ' + -a + '，它会到哪一边？',
-        ),
-      ],
-      suggest: ['那负号呢？', '为什么会变窄？', '我懂了，考考我'],
+      say: [part('plug', '代入 $x=1$，得到 $y=a$。现在 $a=' + a + '$，曲线经过点 $(1,' + a + ')$。')],
+      ask: '这个点在横轴上方还是下方？',
     })
   }
   const value = q.match(/(?:a|系数)\s*(?:改为|换成|调到|等于|=|是|设为|取)?\s*([-−+]?\d*\.?\d+)/i)
@@ -469,10 +727,13 @@ export function demo(s: Scene, q: string): { turn: Turn; lesson: string } {
     })
   }
   return result({
-    ...restore,
+    draw: [],
     say: [
-      '离线示范只能接住几类课堂反馈。你可以问开口、换数字，或者让我出一道题。',
-      '想聊其他内容，可以在下方切换到自己的模型。',
+      part(
+        s.progress?.focus || 'graph',
+        '离线示范还没听懂这句。可以接着回答刚才的问题，或接入模型自由讨论。',
+      ),
     ],
+    ask: s.progress?.ask,
   })
 }
