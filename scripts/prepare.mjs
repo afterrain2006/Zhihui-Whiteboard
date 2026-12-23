@@ -17,7 +17,7 @@ mkdirSync('data', { recursive: true })
   writeFileSync('data/medians.json.gz', gzipSync(JSON.stringify(db)))
   console.log(Object.keys(db).length - 1, 'characters')
 }
-cpSync('LICENSE', 'public/GPL-3.0.txt')
+cpSync('LICENSE', 'public/MITNC-1.0.txt')
 cpSync('docs/ARPHICPL.TXT', 'public/ARPHICPL.TXT')
 for (const dir of ['cmaps', 'standard_fonts', 'wasm']) {
   mkdirSync('public/' + dir, { recursive: true })

@@ -2,7 +2,7 @@
   "name": "zhihui-board",
   "version": "0.3.0",
   "description": "A local interactive AI tutoring whiteboard with Chinese handwriting and live diagrams.",
-  "license": "GPL-3.0-only",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
     "url": "https://github.com/afterrain2006/Zhihui-Whiteboard.git"

@@ -263,9 +263,9 @@ export function Dialog(p: Props) {
               <hr />
               <p>
                 知绘白板 © 2026 afterrain2006。可按
-                <a href="/GPL-3.0.txt" target="_blank" rel="noreferrer">
+                <a href="/MITNC-1.0.txt" target="_blank" rel="noreferrer">
                   {' '}
-                  GPLv3{' '}
+                  MITNC-1.0{' '}
                 </a>
                 修改和再分发，本程序不提供担保。
                 <a href="https://github.com/afterrain2006/Zhihui-Whiteboard" target="_blank" rel="noreferrer">

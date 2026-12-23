@@ -2,7 +2,7 @@
 
 **同一块板书，分几轮讲明白。** 老师在左边保留原式和推导，右边只讲眼前这一步。学生在下面回答或追问，老师据此批注、换个说法，或接着写一行。
 
-[下载 Windows 便携版](https://github.com/afterrain2006/Zhihui-Whiteboard/releases/latest) · [使用说明](使用说明.md) · [模型指令](public/teacher.txt) · [进阶绘图](public/advanced.txt) · [GPLv3](LICENSE)
+[下载 Windows 便携版](https://github.com/afterrain2006/Zhihui-Whiteboard/releases/latest) · [使用说明](使用说明.md) · [模型指令](public/teacher.txt) · [进阶绘图](public/advanced.txt) · [MITNC-1.0](LICENSE)
 
 ![学生先答减 3，得到提示后改答除以 3。老师保留原式，在下方写出第二行](docs/conversation.png)
 
@@ -114,6 +114,6 @@ node server.mjs --open
 
 ## 许可与第三方数据
 
-Copyright © 2026 afterrain2006. 项目原创代码使用 [GNU GPL 第 3 版](LICENSE)（`GPL-3.0-only`）。本程序不提供担保。第三方组件和数据保留各自的许可证。发布包根目录附有本版的完整项目源码 `source.zip`。
+Copyright © 2026 afterrain2006. 项目原创代码和文档采用 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE)。此许可不向 Anthropic 及条款列明的其他主体授予使用权。本程序不提供担保。第三方组件和数据保留各自的许可证。发布包根目录附有本版的完整项目源码 `source.zip`。
 
 汉字数据由 [Hanzi Writer Data](https://github.com/chanind/hanzi-writer-data) 和 [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) 提供，来源为文鼎字型。构建时仅保留中心线并压缩，修改后的数据沿用 [Arphic Public License](docs/ARPHICPL.TXT)。第三方许可随发布包存放于 `app/licenses`。依赖版本由 `package-lock.json` 固定。
